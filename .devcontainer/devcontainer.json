@@ -1,0 +1,38 @@
+{
+  "name": "Sistema ABC de Empleados (.NET + SQL Server)",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+
+  "features": {
+    "ghcr.io/devcontainers/features/dotnet:2": {
+      "version": "10.0"
+    }
+  },
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-dotnettools.csdevkit",
+        "ms-mssql.mssql"
+      ],
+      "settings": {
+        "mssql.connections": [
+          {
+            "profileName": "SQL Server (Codespace)",
+            "server": "localhost,1433",
+            "database": "",
+            "authenticationType": "SqlLogin",
+            "user": "sa",
+            "password": "Empleados#2026Dev",
+            "savePassword": true,
+            "encrypt": "Mandatory",
+            "trustServerCertificate": true
+          }
+        ]
+      }
+    }
+  },
+
+  "postCreateCommand": "dotnet --version"
+}
