@@ -1,30 +1,20 @@
-/* ==========================================================================
-   Proyecto : Sistema ABC de Empleados
-   Script   : 01 - Creación de la base de datos y tablas
-   Motor    : SQL Server 2016 SP1 o superior
-   Nota     : Este script se puede ejecutar varias veces; borra y vuelve a
-              crear las tablas (se pierden los datos).
-   ========================================================================== */
-
 IF DB_ID('EmpleadosDB') IS NULL
-    CREATE DATABASE EmpleadosDB;
+    CREATE DATABASE EmpleadosDB
 GO
 
-USE EmpleadosDB;
+USE EmpleadosDB
 GO
 
 /* --------------------------------------------------------------------------
-   Borrar tablas si ya existen.
-   El orden importa: primero la tabla "hija" (Empleados) y después las
-   "padres" (Puestos y Departamentos), por las llaves foráneas.
+   Borrar tablas si ya existen
    -------------------------------------------------------------------------- */
-IF OBJECT_ID('dbo.Empleados', 'U')     IS NOT NULL DROP TABLE dbo.Empleados;
-IF OBJECT_ID('dbo.Puestos', 'U')       IS NOT NULL DROP TABLE dbo.Puestos;
-IF OBJECT_ID('dbo.Departamentos', 'U') IS NOT NULL DROP TABLE dbo.Departamentos;
+IF OBJECT_ID('dbo.Empleados', 'U')     IS NOT NULL DROP TABLE dbo.Empleados
+IF OBJECT_ID('dbo.Puestos', 'U')       IS NOT NULL DROP TABLE dbo.Puestos
+IF OBJECT_ID('dbo.Departamentos', 'U') IS NOT NULL DROP TABLE dbo.Departamentos
 GO
 
 /* --------------------------------------------------------------------------
-   Catálogo: Departamentos
+   Tabla Departamentos
    -------------------------------------------------------------------------- */
 CREATE TABLE dbo.Departamentos
 (
@@ -34,11 +24,11 @@ CREATE TABLE dbo.Departamentos
 
     CONSTRAINT PK_Departamentos        PRIMARY KEY (IdDepartamento),
     CONSTRAINT UQ_Departamentos_Nombre UNIQUE (Nombre)
-);
+)
 GO
 
 /* --------------------------------------------------------------------------
-   Catálogo: Puestos
+  Tabla Puestos
    -------------------------------------------------------------------------- */
 CREATE TABLE dbo.Puestos
 (
@@ -50,13 +40,11 @@ CREATE TABLE dbo.Puestos
     CONSTRAINT PK_Puestos             PRIMARY KEY (IdPuesto),
     CONSTRAINT UQ_Puestos_Nombre      UNIQUE (Nombre),
     CONSTRAINT CK_Puestos_SalarioBase CHECK (SalarioBase > 0)
-);
+)
 GO
 
 /* --------------------------------------------------------------------------
-   Tabla principal: Empleados
-   - NumeroEmpleado se genera solo a partir del Id (EMP-00001, EMP-00002...).
-   - Activo = 0 significa "dado de baja" (baja lógica, no se borra el registro).
+   Tabla principal Empleados
    -------------------------------------------------------------------------- */
 CREATE TABLE dbo.Empleados
 (
@@ -83,14 +71,14 @@ CREATE TABLE dbo.Empleados
         REFERENCES dbo.Departamentos (IdDepartamento),
     CONSTRAINT FK_Empleados_Puestos       FOREIGN KEY (IdPuesto)
         REFERENCES dbo.Puestos (IdPuesto)
-);
+)
+Go
+
+
+CREATE INDEX IX_Empleados_IdDepartamento ON dbo.Empleados (IdDepartamento)
+CREATE INDEX IX_Empleados_IdPuesto       ON dbo.Empleados (IdPuesto)
+CREATE INDEX IX_Empleados_Activo         ON dbo.Empleados (Activo)
 GO
 
-/* Índices para acelerar las consultas y reportes que filtran por estos campos */
-CREATE INDEX IX_Empleados_IdDepartamento ON dbo.Empleados (IdDepartamento);
-CREATE INDEX IX_Empleados_IdPuesto       ON dbo.Empleados (IdPuesto);
-CREATE INDEX IX_Empleados_Activo         ON dbo.Empleados (Activo);
-GO
-
-PRINT 'Base de datos EmpleadosDB y tablas creadas correctamente.';
+PRINT 'Base de datos EmpleadosDB y tablas creadas correctamente.'
 GO

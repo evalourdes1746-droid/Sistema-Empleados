@@ -1,37 +1,28 @@
-/* ==========================================================================
-   Proyecto : Sistema ABC de Empleados
-   Script   : 02 - Procedimientos almacenados (ABC, catálogos y reportes)
-   Motor    : SQL Server 2016 SP1 o superior (usa CREATE OR ALTER)
-   ========================================================================== */
-
-USE EmpleadosDB;
+USE EmpleadosDB
 GO
 
-/* ==========================================================================
-   CATÁLOGOS (para llenar las listas desplegables de la página web)
-   ========================================================================== */
 
 CREATE OR ALTER PROCEDURE dbo.sp_Departamentos_Listar
 AS
 BEGIN
-    SET NOCOUNT ON;
+    SET NOCOUNT ON
 
     SELECT IdDepartamento, Nombre
     FROM dbo.Departamentos
     WHERE Activo = 1
-    ORDER BY Nombre;
+    ORDER BY Nombre
 END
 GO
 
 CREATE OR ALTER PROCEDURE dbo.sp_Puestos_Listar
 AS
 BEGIN
-    SET NOCOUNT ON;
+    SET NOCOUNT ON
 
     SELECT IdPuesto, Nombre, SalarioBase
     FROM dbo.Puestos
     WHERE Activo = 1
-    ORDER BY Nombre;
+    ORDER BY Nombre
 END
 GO
 
@@ -39,13 +30,12 @@ GO
    CONSULTAS DE EMPLEADOS
    ========================================================================== */
 
-/* Lista de empleados para la pantalla principal, con búsqueda opcional */
 CREATE OR ALTER PROCEDURE dbo.sp_Empleados_Listar
     @SoloActivos BIT           = 1,
     @Busqueda    NVARCHAR(100) = NULL
 AS
 BEGIN
-    SET NOCOUNT ON;
+    SET NOCOUNT ON
 
     SELECT  e.IdEmpleado,
             e.NumeroEmpleado,
@@ -72,11 +62,11 @@ BEGIN
            OR e.ApellidoPaterno LIKE '%' + @Busqueda + '%'
            OR e.ApellidoMaterno LIKE '%' + @Busqueda + '%'
            OR e.Correo          LIKE '%' + @Busqueda + '%')
-    ORDER BY e.ApellidoPaterno, e.ApellidoMaterno, e.Nombre;
+    ORDER BY e.ApellidoPaterno, e.ApellidoMaterno, e.Nombre
 END
 GO
 
-/* Un solo empleado (para cargar el formulario de edición) */
+/* Edicion */
 CREATE OR ALTER PROCEDURE dbo.sp_Empleados_ObtenerPorId
     @IdEmpleado INT
 AS
@@ -103,12 +93,12 @@ BEGIN
     FROM dbo.Empleados e
     INNER JOIN dbo.Departamentos d ON d.IdDepartamento = e.IdDepartamento
     INNER JOIN dbo.Puestos       p ON p.IdPuesto       = e.IdPuesto
-    WHERE e.IdEmpleado = @IdEmpleado;
+    WHERE e.IdEmpleado = @IdEmpleado
 END
 GO
 
 /* ==========================================================================
-   A = ALTA (insertar)
+                            insertar
    ========================================================================== */
 CREATE OR ALTER PROCEDURE dbo.sp_Empleados_Insertar
     @Nombre          NVARCHAR(60),
@@ -122,39 +112,39 @@ CREATE OR ALTER PROCEDURE dbo.sp_Empleados_Insertar
     @IdPuesto        INT
 AS
 BEGIN
-    SET NOCOUNT ON;
-    SET XACT_ABORT ON;   -- si algo falla, se revierte todo
+    SET NOCOUNT ON
+    SET XACT_ABORT ON 
 
-    /* Validaciones de negocio con mensajes claros para el usuario */
+
     IF EXISTS (SELECT 1 FROM dbo.Empleados WHERE Correo = @Correo)
-        THROW 50001, N'Ya existe un empleado registrado con ese correo.', 1;
+        THROW 50001, N'Ya existe un empleado registrado con ese correo.', 1
 
     IF NOT EXISTS (SELECT 1 FROM dbo.Departamentos WHERE IdDepartamento = @IdDepartamento AND Activo = 1)
-        THROW 50002, N'El departamento seleccionado no existe o está inactivo.', 1;
+        THROW 50002, N'El departamento seleccionado no existe o está inactivo.', 1
 
     IF NOT EXISTS (SELECT 1 FROM dbo.Puestos WHERE IdPuesto = @IdPuesto AND Activo = 1)
-        THROW 50003, N'El puesto seleccionado no existe o está inactivo.', 1;
+        THROW 50003, N'El puesto seleccionado no existe o está inactivo.', 1
 
     IF @Salario <= 0
-        THROW 50004, N'El salario debe ser mayor a cero.', 1;
+        THROW 50004, N'El salario debe ser mayor a cero.', 1
 
     IF @FechaIngreso > CAST(GETDATE() AS DATE)
-        THROW 50005, N'La fecha de ingreso no puede ser futura.', 1;
+        THROW 50005, N'La fecha de ingreso no puede ser futura.', 1
 
     INSERT INTO dbo.Empleados
         (Nombre, ApellidoPaterno, ApellidoMaterno, Correo, Telefono,
          FechaIngreso, Salario, IdDepartamento, IdPuesto)
     VALUES
         (@Nombre, @ApellidoPaterno, @ApellidoMaterno, @Correo, @Telefono,
-         @FechaIngreso, @Salario, @IdDepartamento, @IdPuesto);
+         @FechaIngreso, @Salario, @IdDepartamento, @IdPuesto)
 
-    /* Regresa el Id generado para que la aplicación lo pueda usar */
-    SELECT CAST(SCOPE_IDENTITY() AS INT) AS IdEmpleado;
+
+    SELECT CAST(SCOPE_IDENTITY() AS INT) AS IdEmpleado
 END
 GO
 
 /* ==========================================================================
-   C = CAMBIO (actualizar)
+                            actualizar
    ========================================================================== */
 CREATE OR ALTER PROCEDURE dbo.sp_Empleados_Actualizar
     @IdEmpleado      INT,
@@ -169,27 +159,28 @@ CREATE OR ALTER PROCEDURE dbo.sp_Empleados_Actualizar
     @IdPuesto        INT
 AS
 BEGIN
-    SET NOCOUNT ON;
-    SET XACT_ABORT ON;
+    SET NOCOUNT ON
+    SET XACT_ABORT ON
 
     IF NOT EXISTS (SELECT 1 FROM dbo.Empleados WHERE IdEmpleado = @IdEmpleado)
-        THROW 50010, N'El empleado no existe.', 1;
+        THROW 50010, N'El empleado no existe.', 1
 
     /* El correo no se puede repetir con OTRO empleado */
+
     IF EXISTS (SELECT 1 FROM dbo.Empleados WHERE Correo = @Correo AND IdEmpleado <> @IdEmpleado)
-        THROW 50001, N'Ya existe otro empleado registrado con ese correo.', 1;
+        THROW 50001, N'Ya existe otro empleado registrado con ese correo.', 1
 
     IF NOT EXISTS (SELECT 1 FROM dbo.Departamentos WHERE IdDepartamento = @IdDepartamento AND Activo = 1)
-        THROW 50002, N'El departamento seleccionado no existe o está inactivo.', 1;
+        THROW 50002, N'El departamento seleccionado no existe o está inactivo.', 1
 
     IF NOT EXISTS (SELECT 1 FROM dbo.Puestos WHERE IdPuesto = @IdPuesto AND Activo = 1)
-        THROW 50003, N'El puesto seleccionado no existe o está inactivo.', 1;
+        THROW 50003, N'El puesto seleccionado no existe o está inactivo.', 1
 
     IF @Salario <= 0
-        THROW 50004, N'El salario debe ser mayor a cero.', 1;
+        THROW 50004, N'El salario debe ser mayor a cero.', 1
 
     IF @FechaIngreso > CAST(GETDATE() AS DATE)
-        THROW 50005, N'La fecha de ingreso no puede ser futura.', 1;
+        THROW 50005, N'La fecha de ingreso no puede ser futura.', 1
 
     UPDATE dbo.Empleados
     SET Nombre            = @Nombre,
@@ -202,50 +193,51 @@ BEGIN
         IdDepartamento    = @IdDepartamento,
         IdPuesto          = @IdPuesto,
         FechaModificacion = SYSDATETIME()
-    WHERE IdEmpleado = @IdEmpleado;
+    WHERE IdEmpleado = @IdEmpleado
 END
 GO
 
 /* ==========================================================================
-   B = BAJA (lógica: no se borra, se marca como inactivo)
+                                BAJA 
    ========================================================================== */
 CREATE OR ALTER PROCEDURE dbo.sp_Empleados_Baja
     @IdEmpleado INT
 AS
 BEGIN
-    SET NOCOUNT ON;
+    SET NOCOUNT ON
 
     IF NOT EXISTS (SELECT 1 FROM dbo.Empleados WHERE IdEmpleado = @IdEmpleado)
-        THROW 50010, N'El empleado no existe.', 1;
+        THROW 50010, N'El empleado no existe.', 1
 
     IF EXISTS (SELECT 1 FROM dbo.Empleados WHERE IdEmpleado = @IdEmpleado AND Activo = 0)
-        THROW 50011, N'El empleado ya se encuentra dado de baja.', 1;
+        THROW 50011, N'El empleado ya se encuentra dado de baja.', 1
 
     UPDATE dbo.Empleados
     SET Activo    = 0,
         FechaBaja = SYSDATETIME()
-    WHERE IdEmpleado = @IdEmpleado;
+    WHERE IdEmpleado = @IdEmpleado
 END
 GO
 
-/* Reactivar a un empleado dado de baja (posible gracias a la baja lógica) */
+/* Reactivar a un empleado dado de baja */
+
 CREATE OR ALTER PROCEDURE dbo.sp_Empleados_Reactivar
     @IdEmpleado INT
 AS
 BEGIN
-    SET NOCOUNT ON;
+    SET NOCOUNT ON
 
     IF NOT EXISTS (SELECT 1 FROM dbo.Empleados WHERE IdEmpleado = @IdEmpleado)
-        THROW 50010, N'El empleado no existe.', 1;
+        THROW 50010, N'El empleado no existe.', 1
 
     IF EXISTS (SELECT 1 FROM dbo.Empleados WHERE IdEmpleado = @IdEmpleado AND Activo = 1)
-        THROW 50012, N'El empleado ya se encuentra activo.', 1;
+        THROW 50012, N'El empleado ya se encuentra activo.', 1
 
     UPDATE dbo.Empleados
     SET Activo            = 1,
         FechaBaja         = NULL,
         FechaModificacion = SYSDATETIME()
-    WHERE IdEmpleado = @IdEmpleado;
+    WHERE IdEmpleado = @IdEmpleado
 END
 GO
 
@@ -258,11 +250,11 @@ CREATE OR ALTER PROCEDURE dbo.sp_Reporte_EmpleadosDetalle
     @IdDepartamento INT  = NULL,
     @IdPuesto       INT  = NULL,
     @Activo         BIT  = NULL,   -- NULL = todos, 1 = activos, 0 = bajas
-    @FechaDesde     DATE = NULL,   -- rango de fecha de ingreso
+    @FechaDesde     DATE = NULL,   
     @FechaHasta     DATE = NULL
 AS
 BEGIN
-    SET NOCOUNT ON;
+    SET NOCOUNT ON
 
     SELECT  e.NumeroEmpleado,
             RTRIM(CONCAT(e.Nombre, ' ', e.ApellidoPaterno, ' ', ISNULL(e.ApellidoMaterno, ''))) AS NombreCompleto,
@@ -282,7 +274,7 @@ BEGIN
       AND (@Activo         IS NULL OR e.Activo         = @Activo)
       AND (@FechaDesde     IS NULL OR e.FechaIngreso  >= @FechaDesde)
       AND (@FechaHasta     IS NULL OR e.FechaIngreso  <= @FechaHasta)
-    ORDER BY d.Nombre, e.ApellidoPaterno, e.Nombre;
+    ORDER BY d.Nombre, e.ApellidoPaterno, e.Nombre
 END
 GO
 
@@ -291,7 +283,7 @@ GO
 CREATE OR ALTER PROCEDURE dbo.sp_Reporte_ResumenPorDepartamento
 AS
 BEGIN
-    SET NOCOUNT ON;
+    SET NOCOUNT ON
 
     SELECT  d.IdDepartamento,
             d.Nombre AS Departamento,
@@ -303,9 +295,9 @@ BEGIN
     LEFT JOIN dbo.Empleados e ON e.IdDepartamento = d.IdDepartamento
     WHERE d.Activo = 1
     GROUP BY d.IdDepartamento, d.Nombre
-    ORDER BY d.Nombre;
+    ORDER BY d.Nombre
 END
 GO
 
-PRINT 'Procedimientos almacenados creados correctamente.';
+PRINT 'Procedimientos almacenados creados correctamente.'
 GO

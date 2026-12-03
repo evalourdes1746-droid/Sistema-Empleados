@@ -1,0 +1,90 @@
+@using System.Globalization
+@model Empleado
+@{
+    var departamentos = (List<Departamento>)ViewBag.Departamentos;
+    var puestos = (List<Puesto>)ViewBag.Puestos;
+    var erroresGenerales = ViewData.ModelState[string.Empty]?.Errors;
+}
+
+@* Errores que vienen de la base de datos (por ejemplo, correo duplicado) *@
+@if (erroresGenerales is { Count: > 0 })
+{
+    <div class="alert alert-danger" role="alert">
+        @foreach (var err in erroresGenerales)
+        {
+            <div><i class="bi bi-exclamation-triangle-fill"></i> @err.ErrorMessage</div>
+        }
+    </div>
+}
+
+<input type="hidden" asp-for="IdEmpleado" />
+
+<h2 class="h6 text-uppercase text-muted mb-3">Datos personales</h2>
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <label asp-for="Nombre" class="form-label"></label> <span class="text-danger">*</span>
+        <input asp-for="Nombre" class="form-control" maxlength="60" />
+        <span asp-validation-for="Nombre" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="ApellidoPaterno" class="form-label"></label> <span class="text-danger">*</span>
+        <input asp-for="ApellidoPaterno" class="form-control" maxlength="60" />
+        <span asp-validation-for="ApellidoPaterno" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="ApellidoMaterno" class="form-label"></label>
+        <input asp-for="ApellidoMaterno" class="form-control" maxlength="60" />
+        <span asp-validation-for="ApellidoMaterno" class="text-danger small"></span>
+    </div>
+    <div class="col-md-7">
+        <label asp-for="Correo" class="form-label"></label> <span class="text-danger">*</span>
+        <input asp-for="Correo" class="form-control" maxlength="120" placeholder="nombre@empresa.com" />
+        <span asp-validation-for="Correo" class="text-danger small"></span>
+    </div>
+    <div class="col-md-5">
+        <label asp-for="Telefono" class="form-label"></label>
+        <input asp-for="Telefono" class="form-control" maxlength="10" inputmode="numeric" placeholder="10 dígitos" />
+        <span asp-validation-for="Telefono" class="text-danger small"></span>
+    </div>
+</div>
+
+<h2 class="h6 text-uppercase text-muted mb-3">Datos laborales</h2>
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="IdDepartamento" class="form-label"></label> <span class="text-danger">*</span>
+        <select asp-for="IdDepartamento" class="form-select">
+            <option value="">-- Selecciona --</option>
+            @foreach (var d in departamentos)
+            {
+                <option value="@d.IdDepartamento">@d.Nombre</option>
+            }
+        </select>
+        <span asp-validation-for="IdDepartamento" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="IdPuesto" class="form-label"></label> <span class="text-danger">*</span>
+        <select asp-for="IdPuesto" class="form-select" id="IdPuesto">
+            <option value="">-- Selecciona --</option>
+            @foreach (var p in puestos)
+            {
+                <option value="@p.IdPuesto"
+                        data-salario="@p.SalarioBase.ToString("0.00", CultureInfo.InvariantCulture)">@p.Nombre</option>
+            }
+        </select>
+        <span asp-validation-for="IdPuesto" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="FechaIngreso" class="form-label"></label> <span class="text-danger">*</span>
+        <input asp-for="FechaIngreso" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+        <span asp-validation-for="FechaIngreso" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Salario" class="form-label"></label> <span class="text-danger">*</span>
+        <div class="input-group">
+            <span class="input-group-text">$</span>
+            <input asp-for="Salario" type="number" step="0.01" min="0.01" class="form-control" id="Salario" />
+        </div>
+        <div class="form-text" id="salarioBase"></div>
+        <span asp-validation-for="Salario" class="text-danger small"></span>
+    </div>
+</div>

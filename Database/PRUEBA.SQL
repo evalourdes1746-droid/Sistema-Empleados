@@ -1,0 +1,3 @@
+USE EmpleadosDB
+EXEC sp_Empleados_listar
+EXEC sp_Reporte_Resumenpordepartamento

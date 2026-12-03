@@ -1,0 +1,23 @@
+@model Empleado
+@{
+    ViewData["Title"] = "Nuevo empleado";
+}
+
+<h1 class="h3 mb-3"><i class="bi bi-person-plus"></i> Nuevo empleado</h1>
+
+<div class="card">
+    <div class="card-body">
+        <form asp-action="Crear" method="post">
+            <partial name="_Formulario" model="Model" />
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Guardar</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
